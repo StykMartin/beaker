@@ -3,14 +3,13 @@
 # the Free Software Foundation; either version 2 of the License, or
 # (at your option) any later version.
 
-from formencode import validators
-from formencode.api import Invalid
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX, BeakerException
 from bkr.server import identity
 from bkr.server.model import User
 from bkr.server.rpc import expose, register
+from bkr.server.util import validate_email_address
 
 
 @register("prefs")
@@ -54,11 +53,11 @@ class Preferences:
         :param email_address: email address
         :type email_address: string
         """
-        try:
-            email_address = validators.Email().to_python(email_address)
-        except Invalid as e:
-            raise BeakerException(str(e))
         if email_address:
+            try:
+                email_address = validate_email_address(email_address)
+            except ValueError as e:
+                raise BeakerException(str(e))
             if email_address == identity.current.user.email_address:
                 raise BeakerException("Email address not changed: new address is same as before")
             identity.current.user.email_address = email_address
