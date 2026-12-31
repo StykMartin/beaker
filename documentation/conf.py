@@ -8,6 +8,11 @@ extensions = [
     "sphinx.ext.extlinks",
 ]
 with_server = os.environ.get("BKR_SERVER") == "1"
+if with_server:
+    os.environ.setdefault(
+        "BEAKER_CONFIG_FILE",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../Server/dev.toml"),
+    )
 with_server_api = with_server and find_spec("sphinxcontrib.httpdomain") is not None
 if with_server_api:
     extensions += ["sphinxcontrib.httpdomain", "sphinxcontrib.autohttp.flask"]

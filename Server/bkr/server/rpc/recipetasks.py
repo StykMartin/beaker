@@ -10,7 +10,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import func
 
 from bkr.common.bexceptions import BX
-from bkr.server import config, identity
+from bkr.server import identity
 from bkr.server.model import (
     LabController,
     LogRecipeTask,
@@ -23,6 +23,7 @@ from bkr.server.model import (
     session,
 )
 from bkr.server.rpc import expose, register
+from bkr.server.settings import get_settings
 
 
 @register("recipes.tasks")
@@ -54,8 +55,8 @@ class RecipeTasks:
             session.commit()
 
     def _check_log_limit(self, recipetask):
-        max_logs = config.get("beaker.max_logs_per_recipe", 7500)
-        if not max_logs or max_logs <= 0:
+        max_logs = get_settings().scheduler.max_logs_per_recipe
+        if not max_logs:
             return
         task_log_count = (
             LogRecipeTask.query.join(LogRecipeTask.parent)
@@ -73,8 +74,8 @@ class RecipeTasks:
             raise ValueError("Too many logs in recipe %s" % recipetask.recipe_id)
 
     def _check_result_limit(self, recipetask):
-        max_results_per_recipe = config.get("beaker.max_results_per_recipe", 7500)
-        if not max_results_per_recipe or max_results_per_recipe <= 0:
+        max_results_per_recipe = get_settings().scheduler.max_results_per_recipe
+        if not max_results_per_recipe:
             return
         result_count = (
             RecipeTaskResult.query.join(RecipeTaskResult.recipetask)

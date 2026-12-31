@@ -23,8 +23,8 @@ from bkr.common.helpers import (
 )
 from bkr.server import identity, testinfo
 from bkr.server.bexceptions import BX
-from bkr.server.config import get
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 from bkr.server.util import (
     absolute_url,
     convert_db_lookup_error,
@@ -124,7 +124,7 @@ class TaskLibrary:
     @property
     def rpmspath(self):
         # Lazy lookup so module can be imported prior to configuration
-        return get("basepath.rpms")
+        return str(get_settings().paths.rpms)
 
     def get_rpm_path(self, rpm_name):
         return os.path.join(self.rpmspath, rpm_name)

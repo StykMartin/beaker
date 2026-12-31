@@ -6,11 +6,14 @@
 import logging
 import os
 import sys
+from contextlib import contextmanager
+from unittest import mock
 
 from sqlalchemy import event
 
 from bkr.log import log_to_stream
 from bkr.server.database import get_engine
+from bkr.server.settings import ENV_PREFIX, get_settings
 from bkr.server.tests import data_setup
 from bkr.server.util import load_config
 
@@ -33,8 +36,20 @@ def workaround_sqlite_begin():
 
 
 _config_file = os.environ.setdefault(
-    "BEAKER_CONFIG_FILE", os.path.join(os.path.dirname(__file__), "unit-test.cfg")
+    "BEAKER_CONFIG_FILE", os.path.join(os.path.dirname(__file__), "unit-test.toml")
 )
+
+
+@contextmanager
+def override_settings(**variables):
+    """Set BEAKER__ environment variables and reload the settings."""
+    environment = {ENV_PREFIX + name: str(value) for name, value in variables.items()}
+    with mock.patch.dict(os.environ, environment):
+        get_settings.cache_clear()
+        try:
+            yield
+        finally:
+            get_settings.cache_clear()
 
 
 def setup_package():

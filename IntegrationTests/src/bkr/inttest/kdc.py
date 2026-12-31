@@ -9,7 +9,7 @@ import os
 import shutil
 import subprocess
 
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 REALM = "BEAKER.TEST"
 PORT = 18888
@@ -76,9 +76,8 @@ def setup():
     os.environ["KRB5_CONFIG"] = _write_config("krb5.conf", KRB5_CONF)
     os.environ["KRB5_KDC_PROFILE"] = _write_config("kdc.conf", KDC_CONF)
     _run(find("kdb5_util"), "create", "-s", "-P", "testing", "-r", REALM)
-    add_principal(
-        config.get("identity.krb_auth_principal"), keytab=config.get("identity.krb_auth_keytab")
-    )
+    settings = get_settings().kerberos
+    add_principal(settings.principal, keytab=str(settings.keytab))
 
 
 def cleanup():

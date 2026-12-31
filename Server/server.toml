@@ -1,0 +1,5 @@
+# All settings, their descriptions and defaults: bkr/server/settings.py
+# An environment variable overrides a setting here, for example BEAKER__DATABASE__URL.
+
+[database]
+url = "mysql://beaker:beaker@localhost/beaker?charset=utf8"

@@ -6,22 +6,23 @@
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import Session, scoped_session
 
+from bkr.server.settings import get_settings
+
 metadata = MetaData()
 
 _engine = None
 
 
+def create_database_engine(settings):
+    """Return a new SQLAlchemy engine for a database from the settings."""
+    options = settings.model_dump(exclude={"url"}, exclude_none=True)
+    return create_engine(settings.url.get_secret_value(), future=True, **options)
+
+
 def get_engine():
     global _engine
     if _engine is None:
-        from bkr.server.app import app
-
-        engine_args = {}
-        for key, value in app.config.items():
-            if "sqlalchemy" in key:
-                engine_args[key.rsplit(".", 1)[-1]] = value
-        dburi = engine_args.pop("dburi")
-        _engine = create_engine(dburi, future=True, **engine_args)
+        _engine = create_database_engine(get_settings().database)
     return _engine
 
 

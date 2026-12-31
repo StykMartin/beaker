@@ -18,7 +18,6 @@ from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, Process, data_setup, with_transaction
 from bkr.inttest.server.tools import run_command
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import (
     Job,
@@ -30,6 +29,7 @@ from bkr.server.model import (
     RenderedKickstart,
     TaskStatus,
 )
+from bkr.server.settings import get_settings
 from bkr.server.tools import log_delete
 
 
@@ -219,7 +219,7 @@ class RemoteLogDeletionTest(DatabaseTestCase):
             self.force_local_archive_server = False
 
         if "BEAKER_LABCONTROLLER_HOSTNAME" in os.environ and not self.force_local_archive_server:
-            self.logs_dir = config.get("basepath.logs")
+            self.logs_dir = str(get_settings().paths.logs)
             self.recipe_logs_dir = os.path.join(self.logs_dir, "recipe")
             self.log_server = os.environ["BEAKER_LABCONTROLLER_HOSTNAME"]
             self.log_server_url = "http://%s/logs" % self.log_server

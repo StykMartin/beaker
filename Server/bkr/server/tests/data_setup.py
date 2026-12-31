@@ -17,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.helpers import utcnow
-from bkr.server import config, dynamic_virt
+from bkr.server import dynamic_virt
 from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
@@ -81,6 +81,7 @@ from bkr.server.model import (
     Watchdog,
 )
 from bkr.server.model.types import mac_unix_padded_dialect
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -278,7 +279,7 @@ def create_distro(
 
     log.debug("Created distro %r", distro)
     if harness_dir:
-        harness_dir = os.path.join(config.get("basepath.harness"), distro.osversion.osmajor.osmajor)
+        harness_dir = os.path.join(get_settings().paths.harness, distro.osversion.osmajor.osmajor)
         if not os.path.exists(harness_dir):
             os.makedirs(harness_dir)
     return distro

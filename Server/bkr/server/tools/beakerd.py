@@ -20,7 +20,7 @@ from sqlalchemy.sql.expression import and_, not_, or_
 from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream, log_to_syslog
-from bkr.server import config, dynamic_virt, metrics, utilisation
+from bkr.server import dynamic_virt, metrics, utilisation
 from bkr.server.database import get_engine, query_with_lockmode, session
 from bkr.server.model import (
     Arch,
@@ -49,6 +49,7 @@ from bkr.server.model import (
     Watchdog,
 )
 from bkr.server.needpropertyxml import XmlHost
+from bkr.server.settings import get_settings
 from bkr.server.util import get_reports_engine, load_config_or_exit, log_traceback
 
 log = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ def get_parser():
 
 
 def _virt_enabled():
-    return bool(config.get("openstack.identity_api_url"))
+    return bool(get_settings().openstack.identity_api_url)
 
 
 def _virt_possible(recipe):
@@ -185,7 +186,7 @@ def process_new_recipe(recipe_id):
             recipe.systems.append(system)
 
     # If the recipe only matches one system then bump its priority.
-    if config.get("beaker.priority_bumping_enabled", True) and len(recipe.systems) == 1:
+    if get_settings().scheduler.priority_bumping and len(recipe.systems) == 1:
         old_prio = recipe.recipeset.priority
         try:
             new_prio = TaskPriority.by_index(TaskPriority.index(old_prio) + 1)
@@ -883,7 +884,7 @@ def schedule():
             ", ".join(m.name for m in _outstanding_data_migrations),
         )
 
-    if config.get("carbon.address"):
+    if get_settings().carbon:
         log.debug("starting metrics thread")
         metrics_thread = threading.Thread(target=metrics_loop, name="metrics")
         metrics_thread.daemon = True
@@ -941,7 +942,7 @@ def main():
         log_to_syslog("beakerd")
         pid_file = opts.pid_file
         if pid_file is None:
-            pid_file = config.get("PID_FILE", "/var/run/beaker/beakerd.pid")
+            pid_file = get_settings().scheduler.pid_file
         d = daemon.DaemonContext(
             pidfile=pidfile.TimeoutPIDLockFile(pid_file, acquire_timeout=0), detach_process=True
         )

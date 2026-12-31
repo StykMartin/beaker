@@ -7,8 +7,6 @@ import logging
 import time
 import uuid
 
-from bkr.server import config
-
 try:
     import keystoneclient.auth.identity.v3
     import keystoneclient.exceptions
@@ -33,17 +31,24 @@ except ImportError:
     has_neutronclient = False
 
 from bkr.server.model import ConfigItem, OpenStackRegion, VirtResource
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
+
+
+def _get_password(settings):
+    """Return the password of the OpenStack account, or None if it is not set."""
+    return settings.password.get_secret_value() if settings.password else None
 
 
 class VirtManager:
     def __init__(self, user):
         self.user = user
-        self.auth_url = config.get("openstack.identity_api_url")
-        self.beaker_os_user_domain_name = config.get("openstack.user_domain_name")
-        self.beaker_os_username = config.get("openstack.username")
-        self.beaker_os_password = config.get("openstack.password")
+        settings = get_settings().openstack
+        self.auth_url = settings.identity_api_url
+        self.beaker_os_user_domain_name = settings.user_domain_name
+        self.beaker_os_username = settings.username
+        self.beaker_os_password = _get_password(settings)
 
         # For now we just support a single region, in future this could be expanded.
         self.region = OpenStackRegion.query.first()
@@ -57,7 +62,7 @@ class VirtManager:
         self.neutronclient = neutron_client.Client(session=keystone_session)
 
         # Default behavior is to create floating IP address
-        self.is_create_floating_ip = bool(config.get("openstack.create_floating_ip", True))
+        self.is_create_floating_ip = settings.create_floating_ip
 
     def _do_sanity_check(self):
         if not self.auth_url:
@@ -291,13 +296,15 @@ def create_keystone_trust(
     trustor_user_domain_name,
     trustor_project_domain_name,
 ):
-    auth_url = config.get("openstack.identity_api_url")
+    settings = get_settings().openstack
+    auth_url = settings.identity_api_url
 
-    openstack_user_domain_name = config.get("openstack.user_domain_name", trustor_user_domain_name)
-    openstack_user_name = config.get("openstack.username")
+    openstack_user_domain_name = settings.user_domain_name
+    if openstack_user_domain_name is None:
+        openstack_user_domain_name = trustor_user_domain_name
     trustee_auth = keystoneclient.auth.identity.v3.Password(
-        username=openstack_user_name,
-        password=config.get("openstack.password"),
+        username=settings.username,
+        password=_get_password(settings),
         user_domain_name=openstack_user_domain_name or "Default",
         auth_url=auth_url,
     )
@@ -367,7 +374,7 @@ class FixedNetwork:
         (openstack.external_network_name) or, if the config file doesn't
         specify a network, the first network available that is external.
         """
-        network_name = config.get("openstack.external_network_name")
+        network_name = get_settings().openstack.external_network_name
         networks = neutronclient.list_networks().get("networks")
         if network_name:
             external_network = next(
@@ -474,7 +481,7 @@ class VirtNetwork:
         (openstack.external_network_name) or, if the config file doesn't
         specify a network, the first network available that is external.
         """
-        network_name = config.get("openstack.external_network_name")
+        network_name = get_settings().openstack.external_network_name
         networks = self.neutron.list_networks().get("networks")
         if network_name:
             external_network = next(

@@ -11,8 +11,8 @@ from selenium.webdriver.common.by import By
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
-from bkr.server import config
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 
 
 class UserPrefs(WebDriverTestCase):
@@ -193,7 +193,7 @@ class UserPrefs(WebDriverTestCase):
             self.assertEqual(self.user.notify_reservesys, False)
 
     def test_virt_set_keystone_trusts_invalid(self):
-        if not config.get("openstack.identity_api_url"):
+        if not get_settings().openstack.identity_api_url:
             raise SkipTest("OpenStack Integration is not enabled")
         b = self.browser
         pane = self.go_to_prefs_tab("OpenStack Keystone Trust")

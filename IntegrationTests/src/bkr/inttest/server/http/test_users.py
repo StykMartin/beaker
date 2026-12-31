@@ -16,8 +16,8 @@ from bkr.inttest.server.requests_utils import (
     post_json,
     put_json,
 )
-from bkr.server import config
 from bkr.server.model import SSHPubKey, SystemPermission, SystemStatus, TaskStatus, User, session
+from bkr.server.settings import get_settings
 
 
 class UserHTTPTest(DatabaseTestCase):
@@ -750,7 +750,7 @@ class UserHTTPTest(DatabaseTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1100519
     def test_cannot_create_keystone_trust_if_openstack_is_disabled(self):
-        if config.get("openstack.identity_api_url"):
+        if get_settings().openstack.identity_api_url:
             raise SkipTest("OpenStack integration is enabled")
         with session.begin():
             user = data_setup.create_user()

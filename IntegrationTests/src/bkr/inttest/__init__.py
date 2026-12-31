@@ -19,6 +19,7 @@ import unittest
 from importlib.resources import files
 
 from bkr.common.helpers import utcnow
+from bkr.server.settings import get_settings
 
 try:
     import glanceclient.v2.client
@@ -38,13 +39,13 @@ except ImportError:
 from bkr.inttest import kdc
 from bkr.inttest.mail_capture import MailCaptureThread
 from bkr.log import log_to_stream
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import ConfigItem, Distro, LabController, OpenStackRegion, Task, User
 from bkr.server.tests import data_setup
 from bkr.server.tools import ipxe_image
 from bkr.server.util import load_config
 
+SERVER_PORT = 9090
 CONFIG_FILE = os.environ.get("BEAKER_CONFIG_FILE")
 
 
@@ -101,9 +102,7 @@ log = logging.getLogger(__name__)
 
 
 def get_server_base():
-    return os.environ.get(
-        "BEAKER_SERVER_BASE_URL", "http://localhost:%s/" % config.get("server.socket_port")
-    )
+    return os.environ.get("BEAKER_SERVER_BASE_URL", "http://localhost:%s/" % SERVER_PORT)
 
 
 def with_transaction(func):
@@ -129,7 +128,7 @@ def fix_beakerd_repodata_perms():
     # The hacky fix is to just delete the repodata at the end of the test, and
     # let the application (running as apache) re-create it later.
     # Call this in a tearDown or tearDownClass method.
-    repodata = os.path.join(config.get("basepath.rpms"), "repodata")
+    repodata = os.path.join(get_settings().paths.rpms, "repodata")
     shutil.rmtree(repodata, ignore_errors=True)
 
 
@@ -348,7 +347,7 @@ def _glance():
     username = os.environ["OPENSTACK_DUMMY_USERNAME"]
     password = os.environ["OPENSTACK_DUMMY_PASSWORD"]
     project_name = os.environ["OPENSTACK_DUMMY_PROJECT_NAME"]
-    auth_url = config.get("openstack.identity_api_url")
+    auth_url = get_settings().openstack.identity_api_url
     user_domain_name = os.environ.get("OPENSTACK_DUMMY_USER_DOMAIN_NAME")
     project_domain_name = os.environ.get("OPENSTACK_DUMMY_PROJECT_DOMAIN_NAME")
 
@@ -452,17 +451,17 @@ def setup_package():
             # the distro name used in complete-job.xml.
             data_setup.create_distro_tree(osmajor="BlueShoeLinux5", distro_name="BlueShoeLinux5-5")
 
-    if os.path.exists(config.get("basepath.rpms")):
+    if os.path.exists(get_settings().paths.rpms):
         # Remove any task RPMs left behind by previous test runs
-        for entry in os.listdir(config.get("basepath.rpms")):
-            shutil.rmtree(os.path.join(config.get("basepath.rpms"), entry), ignore_errors=True)
+        for entry in os.listdir(get_settings().paths.rpms):
+            shutil.rmtree(os.path.join(get_settings().paths.rpms, entry), ignore_errors=True)
     else:
-        os.mkdir(config.get("basepath.rpms"))
+        os.mkdir(get_settings().paths.rpms)
 
     setup_slapd()
     mail_capture_thread.start()
 
-    if config.get("openstack.identity_api_url"):
+    if get_settings().openstack.identity_api_url:
         setup_openstack()
 
     global processes
@@ -477,7 +476,7 @@ def setup_package():
             "-c",
             "from gunicorn.app.wsgiapp import run; run()",
             "--bind",
-            ":%s" % config.get("server.socket_port"),
+            ":%s" % SERVER_PORT,
             "--workers",
             "8",
             "--access-logfile",
@@ -487,9 +486,7 @@ def setup_package():
         ]
         processes.extend(
             [
-                Process(
-                    "gunicorn", args=gunicorn_args, listen_port=config.get("server.socket_port")
-                ),
+                Process("gunicorn", args=gunicorn_args, listen_port=SERVER_PORT),
             ]
         )
     processes.extend(
@@ -515,7 +512,7 @@ def teardown_package():
     for process in processes:
         process.stop()
 
-    if config.get("openstack.identity_api_url"):
+    if get_settings().openstack.identity_api_url:
         cleanup_openstack()
 
     mail_capture_thread.stop()

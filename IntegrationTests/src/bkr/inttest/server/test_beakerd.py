@@ -21,7 +21,7 @@ from bkr.inttest.assertions import (
     assert_datetime_within,
     assert_durations_not_overlapping,
 )
-from bkr.server import config, dynamic_virt
+from bkr.server import dynamic_virt
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.model import (
@@ -52,6 +52,7 @@ from bkr.server.model import (
     User,
 )
 from bkr.server.rpc.jobs import Jobs
+from bkr.server.settings import get_settings
 from bkr.server.tools import beakerd
 
 log = logging.getLogger(__name__)
@@ -2035,7 +2036,7 @@ class TestBeakerd(DatabaseTestCase):
 
 class TestProvisionVirtRecipes(DatabaseTestCase):
     def setUp(self):
-        if not config.get("openstack.identity_api_url"):
+        if not get_settings().openstack.identity_api_url:
             raise SkipTest("OpenStack Integration is not enabled")
         with session.begin():
             self.user = data_setup.create_user()

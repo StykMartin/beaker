@@ -4,10 +4,10 @@
 <div class="page-header">
   <h1>{{ title }}</h1>
 </div>
-{% if config['beaker.reservation_policy_url'] %}
+{% if settings.web.reservation_policy_url %}
 <p>
   Please ensure that you adhere to the
-  <a href="{{ config['beaker.reservation_policy_url'] }}">reservation
+  <a href="{{ settings.web.reservation_policy_url }}">reservation
   policy for Beaker systems</a>.
 </p>
 {% endif %}

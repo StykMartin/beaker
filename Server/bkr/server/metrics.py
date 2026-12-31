@@ -12,7 +12,7 @@ import socket
 import time
 
 from bkr.common.helpers import ensure_binary
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -38,19 +38,20 @@ def get_carbon():
     global _carbon
     if _carbon is not None:
         return _carbon
-    _carbon = CarbonSender(config.get("carbon.address"), config.get("carbon.prefix", "beaker."))
+    settings = get_settings().carbon
+    _carbon = CarbonSender((settings.host, settings.port), settings.prefix)
     return _carbon
 
 
 def increment(name):
-    if not config.get("carbon.address"):
+    if get_settings().carbon is None:
         return
     carbon = get_carbon()
     carbon.send(name, 1, int(time.time()))
 
 
 def measure(name, value):
-    if not config.get("carbon.address"):
+    if get_settings().carbon is None:
         return
     if not isinstance(value, (int, float)):
         raise TypeError("value %r should be a number" % value)

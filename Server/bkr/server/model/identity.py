@@ -36,8 +36,8 @@ from sqlalchemy.sql import and_, not_, or_, select
 from bkr.common.helpers import ensure_str, ensure_text, utcnow
 from bkr.server import identity
 from bkr.server.bexceptions import BX, NoChangeException
-from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
+from bkr.server.settings import get_settings
 from bkr.server.util import (
     check_password_strength,
     convert_db_lookup_error,
@@ -317,17 +317,16 @@ class User(DeclarativeMappedObject, ActivityMixin):
         # Try to look up the user via local DB first.
         user = cls.query.filter_by(user_name=user_name).first()
         # If user doesn't exist in DB check ldap if enabled.
-        ldapenabled = get("identity.ldap.enabled", False)
-        autocreate = get("identity.soldapprovider.autocreate", False)
+        settings = get_settings().ldap
         # Presence of '/' indicates a Kerberos service principal.
-        if not user and ldapenabled and autocreate and "/" not in user_name:
+        if not user and settings and settings.autocreate_users and "/" not in user_name:
             filter = ldap.filter.filter_format("(uid=%s)", [ensure_str(user_name)])
-            ldapcon = ldap.initialize(get("identity.soldapprovider.uri"))
+            ldapcon = ldap.initialize(settings.uri)
             objects = ldapcon.search_st(
-                get("identity.soldapprovider.basedn", ""),
+                settings.base_dn,
                 ldap.SCOPE_SUBTREE,
                 filter,
-                timeout=get("identity.soldapprovider.timeout", 20),
+                timeout=settings.timeout,
             )
             # no match
             if len(objects) == 0:
@@ -355,15 +354,15 @@ class User(DeclarativeMappedObject, ActivityMixin):
     @classmethod
     def list_by_name(cls, username, find_anywhere=False, find_ldap_users=True):
         ldap_users = []
-        ldapenabled = get("identity.ldap.enabled", False)
-        if ldapenabled and find_ldap_users is True:
+        settings = get_settings().ldap
+        if settings and find_ldap_users is True:
             filter = ldap.filter.filter_format("(uid=%s*)", [ensure_str(username)])
-            ldapcon = ldap.initialize(get("identity.soldapprovider.uri"))
+            ldapcon = ldap.initialize(settings.uri)
             objects = ldapcon.search_st(
-                get("identity.soldapprovider.basedn", ""),
+                settings.base_dn,
                 ldap.SCOPE_SUBTREE,
                 filter,
-                timeout=get("identity.soldapprovider.timeout", 20),
+                timeout=settings.timeout,
             )
             ldap_users = [
                 (object[1]["uid"][0].decode("utf8"), object[1]["cn"][0].decode("utf8"))
@@ -405,7 +404,7 @@ class User(DeclarativeMappedObject, ActivityMixin):
         """
         Is the given user permitted to change this user's OpenStack Keystone trust?
         """
-        return bool(get("openstack.identity_api_url")) and self.can_edit(user)
+        return bool(get_settings().openstack.identity_api_url) and self.can_edit(user)
 
     _password_context = passlib.context.CryptContext(
         schemes=["pbkdf2_sha512", "hex_sha1"],
@@ -427,14 +426,15 @@ class User(DeclarativeMappedObject, ActivityMixin):
         """
         Is the given user permitted to reset this user's password?
         """
-        if get("identity.ldap.enabled", False):
+        settings = get_settings().ldap
+        if settings:
             filter = ldap.filter.filter_format("(uid=%s)", [ensure_str(self.user_name)])
-            ldapcon = ldap.initialize(get("identity.soldapprovider.uri"))
+            ldapcon = ldap.initialize(settings.uri)
             objects = ldapcon.search_st(
-                get("identity.soldapprovider.basedn", ""),
+                settings.base_dn,
                 ldap.SCOPE_SUBTREE,
                 filter,
-                timeout=get("identity.soldapprovider.timeout", 20),
+                timeout=settings.timeout,
             )
             if len(objects) != 0:
                 # LDAP user. No chance of changing password.
@@ -464,16 +464,16 @@ class User(DeclarativeMappedObject, ActivityMixin):
             return False
 
         # If LDAP is enabled, try an LDAP bind.
-        ldapenabled = get("identity.ldap.enabled", False)
+        settings = get_settings().ldap
         # Presence of '/' indicates a Kerberos service principal.
-        if ldapenabled and "/" not in self.user_name:
+        if settings and "/" not in self.user_name:
             filter = ldap.filter.filter_format("(uid=%s)", [ensure_str(self.user_name)])
-            ldapcon = ldap.initialize(get("identity.soldapprovider.uri"))
+            ldapcon = ldap.initialize(settings.uri)
             objects = ldapcon.search_st(
-                get("identity.soldapprovider.basedn", ""),
+                settings.base_dn,
                 ldap.SCOPE_SUBTREE,
                 filter,
-                timeout=get("identity.soldapprovider.timeout", 20),
+                timeout=settings.timeout,
             )
             if len(objects) == 0:
                 return False
@@ -744,10 +744,10 @@ class Group(DeclarativeMappedObject, ActivityMixin):
 
     @classmethod
     def can_create_ldap(self, user):
-        return user.is_admin() and get("identity.ldap.enabled", False)
+        return user.is_admin() and get_settings().ldap is not None
 
     def can_edit_ldap(self, user):
-        return user.is_admin() and get("identity.ldap.enabled", False)
+        return user.is_admin() and get_settings().ldap is not None
 
     def can_add_permission(self, user):
         return user.is_admin()
@@ -872,9 +872,10 @@ class Group(DeclarativeMappedObject, ActivityMixin):
     def refresh_ldap_members(self, ldapcon=None):
         """Refresh the group from LDAP and record changes as group activity"""
         assert self.membership_type == GroupMembershipType.ldap
-        assert get("identity.ldap.enabled", False)
+        settings = get_settings().ldap
+        assert settings is not None
         if ldapcon is None:
-            ldapcon = ldap.initialize(get("identity.soldapprovider.uri"))
+            ldapcon = ldap.initialize(settings.uri)
         log.debug("Refreshing LDAP group %s" % self.group_name)
         existing = set(self.users)
         refreshed = set(self._ldap_members(ldapcon))
@@ -888,14 +889,15 @@ class Group(DeclarativeMappedObject, ActivityMixin):
             self.add_member(user, service="LDAP")
 
     def _ldap_members(self, ldapcon):
+        settings = get_settings().ldap
         # Supports only RFC2307 style, with group members listed by username in
         # the memberUid attribute.
         filter = ldap.filter.filter_format("(&(cn=%s)(objectClass=posixGroup))", [self.group_name])
         result = ldapcon.search_st(
-            get("identity.soldapprovider.basedn", ""),
+            settings.base_dn,
             ldap.SCOPE_SUBTREE,
             filter,
-            timeout=get("identity.soldapprovider.timeout", 20),
+            timeout=settings.timeout,
         )
         if not result:
             log.warning("LDAP group %s not found in LDAP directory", self.group_name)

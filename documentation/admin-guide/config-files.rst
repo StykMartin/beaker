@@ -5,14 +5,21 @@ The following configuration files are used by Beaker. Each setting in the
 configuration file has an explanatory comment, and the default value for the 
 setting is shown commented out.
 
-:file:`/etc/beaker/server.cfg`
-------------------------------
+:file:`/etc/beaker/server.toml`
+-------------------------------
 
 This is the main configuration file for beakerd and the web application, 
 including database connection settings.
 
-.. literalinclude:: ../../Server/server.cfg
-   :language: ini
+.. literalinclude:: ../../Server/server.toml
+   :language: toml
+
+Every section, setting and default value is defined here:
+
+.. literalinclude:: ../../Server/bkr/server/settings.py
+   :language: python
+   :start-at: class Database
+   :end-before: @classmethod
 
 :file:`/etc/beaker/labcontroller.conf`
 --------------------------------------

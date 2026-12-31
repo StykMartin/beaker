@@ -56,10 +56,10 @@ from sqlalchemy.sql import and_, delete, func, literal, not_, or_, select, union
 from bkr.common.helpers import utcnow
 from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import BX, BeakerException, StaleTaskStatusException
-from bkr.server.config import get
 from bkr.server.database import session
 from bkr.server.installopts import InstallOptions
 from bkr.server.messaging import send_scheduler_update
+from bkr.server.settings import get_settings
 from bkr.server.util import absolute_url, url
 
 from .activity import Activity, ActivityMixin
@@ -539,7 +539,7 @@ class TaskBase(DeclarativeMappedObject):
 
     @property
     def logspath(self):
-        return get("basepath.logs")
+        return str(get_settings().paths.logs)
 
     @classmethod
     def get_by_t_id(cls, t_id, *args, **kw):
@@ -2034,11 +2034,11 @@ class Recipe(TaskBase, ActivityMixin):
 
     @property
     def harnesspath(self):
-        return get("basepath.harness")
+        return str(get_settings().paths.harness)
 
     @property
     def repopath(self):
-        return get("basepath.repos")
+        return str(get_settings().paths.repos)
 
     def is_owner(self, user):
         return self.recipeset.job.owner == user
@@ -2558,7 +2558,7 @@ class Recipe(TaskBase, ActivityMixin):
                 self.is_suspiciously_aborted
                 and getattr(self.resource, "system", None)
                 and self.distro_tree
-                and get("beaker.reliable_distro_tag", None) in self.distro_tree.distro.tags
+                and get_settings().scheduler.reliable_distro_tag in self.distro_tree.distro.tags
             ):
                 self.resource.system.suspicious_abort()
 
@@ -4165,7 +4165,7 @@ class RecipeResource(DeclarativeMappedObject):
 
     @staticmethod
     def _lowest_free_mac():
-        base_addr = netaddr.EUI(get("beaker.base_mac_addr", "52:54:00:00:00:00"))
+        base_addr = netaddr.EUI(get_settings().scheduler.base_mac_address)
         session.flush()
         # This subquery gives all MAC addresses in use right now
         guest_mac_query = (
@@ -4361,7 +4361,7 @@ class VirtResource(RecipeResource):
         if self.recipe.is_finished():
             return None
         return urllib.parse.urljoin(
-            get("openstack.dashboard_url"), "project/instances/%s/" % self.instance_id
+            get_settings().openstack.dashboard_url, "project/instances/%s/" % self.instance_id
         )
 
     def install_options(self, arch, osmajor, osminor):

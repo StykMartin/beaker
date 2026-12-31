@@ -14,7 +14,7 @@ import tempfile
 import threading
 
 from bkr.common import __version__
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 CSS_LIBRARIES = [
     "bootstrap/docs/assets/css/bootstrap.css",
@@ -279,8 +279,8 @@ def _get_js(source_dir):
 
 
 def _generate(name, extension, sources, build):
-    source_dir = os.path.abspath(config.get("basepath.assets"))
-    output_dir = os.path.abspath(config.get("basepath.assets_cache"))
+    source_dir = os.path.abspath(get_settings().assets.source_dir)
+    output_dir = os.path.abspath(get_settings().assets.cache_dir)
     version = hashlib.sha1(__version__.encode("utf8"))
     for path in sources:
         version.update(path.encode("utf8"))
@@ -298,10 +298,10 @@ def _generate(name, extension, sources, build):
 
 
 def _build_urls():
-    source_dir = os.path.abspath(config.get("basepath.assets"))
+    source_dir = os.path.abspath(get_settings().assets.source_dir)
     less = _find(source_dir, LESS_SOURCES)
     templates = _find(source_dir, TEMPLATES)
-    if config.get("assets.debug"):
+    if get_settings().assets.debug:
         return {
             "css": ["/assets/" + path for path in CSS_LIBRARIES]
             + [_generate("beaker-style", "css", less, _get_style_css)],
@@ -316,7 +316,7 @@ def _build_urls():
 
 
 def _get_stamp():
-    source_dir = os.path.abspath(config.get("basepath.assets"))
+    source_dir = os.path.abspath(get_settings().assets.source_dir)
     paths = _find(source_dir, CSS_LIBRARIES + LESS_SOURCES + JS_LIBRARIES + TEMPLATES + JS_FILES)
     stats = [os.stat(os.path.join(source_dir, path)) for path in paths]
     return [(path, stat.st_mtime, stat.st_size) for path, stat in zip(paths, stats)]
@@ -329,7 +329,7 @@ def get_asset_urls():
     assets.auto_build is set.
     """
     global _urls, _stamp
-    stamp = _get_stamp() if config.get("assets.auto_build") else None
+    stamp = _get_stamp() if get_settings().assets.auto_build else None
     with _lock:
         if _urls is None or stamp != _stamp:
             _urls = _build_urls()

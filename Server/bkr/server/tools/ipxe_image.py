@@ -6,6 +6,7 @@
 import sys
 
 from bkr.common import __version__
+from bkr.server.settings import get_settings
 
 __description__ = "Generate and upload an image for iPXE booting to OpenStack Glance"
 
@@ -31,7 +32,6 @@ try:
 except ImportError:
     has_glanceclient = False
 from bkr.log import log_to_stream
-from bkr.server import config
 from bkr.server.model import OpenStackRegion, session
 from bkr.server.util import absolute_url, load_config_or_exit
 
@@ -43,7 +43,7 @@ def _image_name():
     # doesn't require it to be unique, but we try to generate a descriptive
     # name just to make it easier for the admin to find in Horizon.
     return "ipxe-beaker-%s-%s" % (
-        config.get("tg.url_domain", socket.getfqdn()),
+        get_settings().web.domain or socket.getfqdn(),
         datetime.date.today().strftime("%Y%m%d"),
     )
 
@@ -141,7 +141,7 @@ def main():
         if not project_name:
             parser.error("Specify project with --os-project-name or env[OS_PROJECT_NAME]")
 
-        auth_url = config.get("openstack.identity_api_url")
+        auth_url = get_settings().openstack.identity_api_url
         if not auth_url:
             parser.error("OpenStack Identity API URL is not set in the configuration")
 

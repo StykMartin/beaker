@@ -1,0 +1,15 @@
+[database]
+url = "sqlite://"
+
+[web]
+path_prefix = ""
+domain = "localhost:9090"
+
+[auth]
+token_secret_key = "testkey"
+
+[paths]
+rpms = "./test-rpms"
+repos = "./test-repos"
+logs = "./test-server-joblogs"
+harness = "./test-harnessdir"

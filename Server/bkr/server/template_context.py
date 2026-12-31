@@ -14,6 +14,7 @@ from bkr.server.app import app
 from bkr.server.assets import get_asset_urls
 from bkr.server.flask_util import delete_flash_cookie
 from bkr.server.motd import get_motd
+from bkr.server.settings import get_settings
 from bkr.server.util import url
 
 
@@ -52,5 +53,6 @@ def page_context():
         + [url(js_url) for js_url in assets["js"]],
         "login_url": login_url,
         "motd": ensure_text(motd) if motd else None,
+        "settings": get_settings(),
         "url": url,
     }

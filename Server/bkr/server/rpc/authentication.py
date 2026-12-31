@@ -7,11 +7,10 @@ import requests
 
 from bkr.common.bexceptions import BX
 from bkr.server import identity
-from bkr.server.authentication import OAUTH2_CLIENT_ID, OAUTH2_CLIENT_SECRET, OAUTH2_TOKEN_INFO_URL
-from bkr.server.config import get
 from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 from bkr.server.model import User
 from bkr.server.rpc import expose, register
+from bkr.server.settings import get_settings
 
 
 class LoginException(BX):
@@ -95,12 +94,15 @@ class Auth:
         :param proxy_user: username on whose behalf the caller is proxying
         :type proxy_user: string or None
         """
+        settings = get_settings().oauth2
+        if settings is None:
+            raise LoginException("OAuth2 login is not configured on this server")
         token_info_resp = requests.post(
-            OAUTH2_TOKEN_INFO_URL,
-            timeout=get("identity.soldapprovider.timeout"),
+            settings.token_info_url,
+            timeout=settings.timeout,
             data={
-                "client_id": OAUTH2_CLIENT_ID,
-                "client_secret": OAUTH2_CLIENT_SECRET,
+                "client_id": settings.client_id,
+                "client_secret": settings.client_secret.get_secret_value(),
                 "token": access_token,
             },
         )

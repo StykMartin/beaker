@@ -7,9 +7,9 @@ from importlib.resources import files
 from os import path
 
 from bkr.inttest.client import ClientError, ClientTestCase, run_client
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import OSMajor, Task
+from bkr.server.settings import get_settings
 
 
 class TaskAddTest(ClientTestCase):
@@ -28,7 +28,7 @@ class TaskAddTest(ClientTestCase):
             )
         )
         new_rpm = path.join(
-            config.get("basepath.rpms"), "tmp-test-add-new-task-successfully.noarch.rpm"
+            get_settings().paths.rpms, "tmp-test-add-new-task-successfully.noarch.rpm"
         )
         out = run_client(["bkr", "task-add", test_rpm])
         self.assertIn("Success", out)

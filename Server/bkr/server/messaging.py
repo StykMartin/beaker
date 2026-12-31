@@ -11,6 +11,8 @@ import json
 import logging
 import random
 
+from bkr.server.settings import get_settings
+
 try:
     from proton import Message, SSLDomain
     from proton.handlers import MessagingHandler
@@ -21,8 +23,6 @@ except ImportError:
     has_proton = False
     MessagingHandler = object
 
-# XXX replace turbogears with beaker prefixed flask when migration is done
-from bkr.server.config import get
 
 log = logging.getLogger(__name__)
 
@@ -301,17 +301,13 @@ class BeakerMessenger:
 
     class __BeakerMessenger:
         def __init__(self):
-            url = get("amq.url")
-            cert = get("amq.cert")
-            key = get("amq.key")
-            cacerts = get("amq.cacerts")
-            topic = get("amq.topic_prefix")
+            settings = get_settings().amq
             self.producer = AMQProducer(
-                urls=url,
-                certificate=cert,
-                private_key=key,
-                trusted_certificates=cacerts,
-                topic=topic,
+                urls=settings.url,
+                certificate=str(settings.cert),
+                private_key=str(settings.key),
+                trusted_certificates=str(settings.ca_certs),
+                topic=settings.topic_prefix,
             )
 
         def send(self, header, body):
@@ -323,13 +319,7 @@ class BeakerMessenger:
 
 def _messenger_enabled():
     if _messenger_enabled.res is False:
-        _messenger_enabled.res = bool(
-            has_proton
-            and get("amq.url")
-            and get("amq.cert")
-            and get("amq.key")
-            and get("amq.cacerts")
-        )
+        _messenger_enabled.res = has_proton and get_settings().amq is not None
     return _messenger_enabled.res
 
 

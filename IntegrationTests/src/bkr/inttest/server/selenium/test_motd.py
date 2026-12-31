@@ -8,7 +8,7 @@ from selenium.webdriver.common.by import By
 
 from bkr.inttest import get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 
 class TestMOTD(WebDriverTestCase):
@@ -16,7 +16,7 @@ class TestMOTD(WebDriverTestCase):
         self.browser = self.get_browser()
 
     def test_motd(self):
-        f = open(config.get("beaker.motd"), "rb")
+        f = open(get_settings().web.motd_file, "rb")
         parser = etree.XMLParser(recover=True)
         tree = etree.parse(f, parser)
         the_motd = etree.tostring(tree, method="text", encoding=str)

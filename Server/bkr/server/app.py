@@ -7,8 +7,8 @@ import os
 
 from flask import Flask, Request, Response, redirect, send_from_directory, url_for
 
-from bkr.server import config
 from bkr.server.jsonify import BeakerJSONProvider
+from bkr.server.settings import get_settings
 
 
 class BeakerRequest(Request):
@@ -27,10 +27,10 @@ class BeakerResponse(Response):
 class PrefixedFlask(Flask):
     request_class = BeakerRequest
     response_class = BeakerResponse
+    path_prefix = ""
 
     def add_url_rule(self, rule, *args, **kwargs):
-        prefixed_rule = self.config.get("server.webpath", "").rstrip("/") + rule
-        return super().add_url_rule(prefixed_rule, *args, **kwargs)
+        return super().add_url_rule(self.path_prefix + rule, *args, **kwargs)
 
 
 app = PrefixedFlask("bkr.server")
@@ -43,12 +43,12 @@ app.json = BeakerJSONProvider(app)
 
 @app.route("/assets/generated/<path:filename>")
 def assets_generated(filename):
-    return send_from_directory(os.path.abspath(config.get("basepath.assets_cache")), filename)
+    return send_from_directory(os.path.abspath(get_settings().assets.cache_dir), filename)
 
 
 @app.route("/assets/<path:filename>")
 def assets(filename):
-    return send_from_directory(os.path.abspath(config.get("basepath.assets")), filename)
+    return send_from_directory(os.path.abspath(get_settings().assets.source_dir), filename)
 
 
 @app.route("/favicon.ico", methods=["GET"])

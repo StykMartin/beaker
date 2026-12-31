@@ -13,8 +13,8 @@ from selenium.webdriver.common.by import By
 from bkr.inttest import data_setup, get_server_base
 from bkr.inttest.server.selenium import WebDriverTestCase
 from bkr.inttest.server.webdriver_utils import login
-from bkr.server import config
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 
 
 class TestSubmitTask(WebDriverTestCase):
@@ -135,7 +135,7 @@ class TestSubmitTask(WebDriverTestCase):
             b.find_element(By.CSS_SELECTOR, ".upload-error .alert").text,
             "BAD REQUEST: Failed to import task: error reading package header",
         )
-        rpms = config.get("basepath.rpms")
+        rpms = get_settings().paths.rpms
         self.assertEqual(os.path.exists("%s/%s" % (rpms, invalidtask)), False)
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=915549

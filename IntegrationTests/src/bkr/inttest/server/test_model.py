@@ -22,7 +22,7 @@ from sqlalchemy.sql import not_, text
 
 from bkr.common.helpers import utcnow
 from bkr.inttest import DatabaseTestCase, data_setup, get_server_base
-from bkr.server import config, model
+from bkr.server import model
 from bkr.server.bexceptions import BeakerException
 from bkr.server.database import get_engine, session
 from bkr.server.installopts import InstallOptions
@@ -72,6 +72,7 @@ from bkr.server.model import (
     User,
     Watchdog,
 )
+from bkr.server.settings import get_settings
 
 
 class SchemaSanityTest(DatabaseTestCase):
@@ -189,7 +190,7 @@ class TestSystem(DatabaseTestCase):
             InstallOptions.from_strings("", "ksdevice=eth1 !vnc", "")
         )
         # ksdevice should be overriden but console should be inherited
-        # noverifyssl comes from server-test.cfg
+        # noverifyssl comes from server-test.toml
         # serial comes from the osmajor
         # vnc should be removed
         self.assertEqual(
@@ -2661,7 +2662,7 @@ class TaskLibraryTest(DatabaseTestCase):
         session.rollback()
 
     def query_task_repo(self, task_name):
-        packages = RepositoryReader(config.get("basepath.rpms")).iter_packages()
+        packages = RepositoryReader(get_settings().paths.rpms).iter_packages()
         return [
             "%s-%s" % (package.version, package.release)
             for package in packages

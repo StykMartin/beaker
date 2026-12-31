@@ -5,11 +5,12 @@
 
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.server import config, identity, mail
+from bkr.server import identity, mail
 from bkr.server.bexceptions import BX
 from bkr.server.database import session
 from bkr.server.model import Group, GroupMembershipType, User
 from bkr.server.rpc import expose, register
+from bkr.server.settings import get_settings
 
 
 class GroupOwnerModificationForbidden(BX):
@@ -142,7 +143,7 @@ class Groups:
 
         if ldap and not identity.current.user.is_admin():
             raise BX("Only admins can create LDAP groups")
-        if ldap and not config.get("identity.ldap.enabled", False):
+        if ldap and get_settings().ldap is None:
             raise BX("LDAP is not enabled")
         try:
             group = Group.by_name(group_name)

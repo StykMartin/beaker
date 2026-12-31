@@ -411,7 +411,7 @@ class CommandQueueXmlRpcTest(XmlRpcTestCase):
                 system = data_setup.create_system(lab_controller=self.lc)
                 system.action_power(action="on", service="testdata")
         commands = self.server.labcontrollers.get_queued_command_details()
-        # 10 is the configured limit in server-test.cfg
+        # 10 is the configured limit in server-test.toml
         self.assertEqual(len(commands), 10, commands)
 
     def test_clear_running_commands(self):

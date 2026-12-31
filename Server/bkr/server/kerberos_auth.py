@@ -14,7 +14,7 @@ import logging
 import gssapi
 
 from bkr.common.helpers import ensure_text
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ def _accept_token(token, principal, keytab):
         credentials = gssapi.Credentials(
             name=gssapi.Name(principal, gssapi.NameType.kerberos_principal),
             mechs=[gssapi.MechType.kerberos],
-            store={"keytab": keytab} if keytab else None,
+            store={"keytab": str(keytab)} if keytab else None,
             usage="accept",
         )
         result = gssapi.raw.accept_sec_context(token, acceptor_creds=credentials)
@@ -43,8 +43,8 @@ def _accept_token(token, principal, keytab):
 
 def get_kerberos_user_name(krb_request):
     """Return the user name, without realm, from a Kerberos login request."""
-    principal = config.get("identity.krb_auth_principal")
-    if not principal:
+    settings = get_settings().kerberos
+    if settings is None:
         raise KerberosLoginError("Kerberos login is not configured on this server")
     try:
         token = base64.b64decode(krb_request)
@@ -52,6 +52,6 @@ def get_kerberos_user_name(krb_request):
         raise KerberosLoginError("Kerberos request is not valid base64")
     if not token:
         raise KerberosLoginError("Kerberos request is empty")
-    client = _accept_token(token, principal, config.get("identity.krb_auth_keytab"))
+    client = _accept_token(token, settings.principal, settings.keytab)
     log.debug("Accepted Kerberos login of %s", client)
     return ensure_text(client).split("@")[0]

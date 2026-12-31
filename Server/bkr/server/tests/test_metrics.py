@@ -6,7 +6,8 @@
 import socket
 import unittest
 
-from bkr.server import config, metrics
+from bkr.server import metrics
+from bkr.server.tests import override_settings
 
 
 class MetricsTest(unittest.TestCase):
@@ -15,8 +16,8 @@ class MetricsTest(unittest.TestCase):
         self.addCleanup(self.sock.close)
         self.sock.bind(("127.0.0.1", 0))
         self.sock.settimeout(10)
-        config.update({"carbon.address": self.sock.getsockname()})
-        self.addCleanup(config.update, {"carbon.address": None})
+        host, port = self.sock.getsockname()
+        self.enterContext(override_settings(CARBON__HOST=host, CARBON__PORT=port))
         self.addCleanup(setattr, metrics, "_carbon", metrics._carbon)
         metrics._carbon = None
 

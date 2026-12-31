@@ -15,9 +15,9 @@ from optparse import OptionParser
 import lxml.etree as ET
 
 from bkr.common import __version__
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import Task, TaskLibrary
+from bkr.server.settings import get_settings
 from bkr.server.util import load_config
 
 __description__ = "Script to sync local task RPMs from a remote Beaker instance"
@@ -39,7 +39,7 @@ class TaskLibrarySync:
         load_config()
 
         # setup, sanity checks
-        self.task_dir = config.get("basepath.rpms")
+        self.task_dir = get_settings().paths.rpms
 
         self._setup_logging()
 

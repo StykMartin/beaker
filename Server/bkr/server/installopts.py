@@ -7,7 +7,7 @@ import shlex
 from functools import reduce
 
 from bkr.common.helpers import ensure_str, ensure_text
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 
 def _parse(s):  # based on Cobbler's string_to_hash
@@ -121,8 +121,9 @@ class InstallOptions:
 
 
 def global_install_options():
+    settings = get_settings().install_options
     return InstallOptions.from_strings(
-        config.get("beaker.ks_meta", ""),
-        config.get("beaker.kernel_options", ""),
-        config.get("beaker.kernel_options_post", ""),
+        settings.ks_meta,
+        settings.kernel_options,
+        settings.kernel_options_post,
     )

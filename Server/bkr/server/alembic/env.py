@@ -5,7 +5,6 @@
 
 from alembic import context
 
-from bkr.server import config
 from bkr.server.database import get_engine
 
 # add your model's MetaData object here
@@ -13,6 +12,7 @@ from bkr.server.database import get_engine
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 from bkr.server.model import base
+from bkr.server.settings import get_settings
 from bkr.server.util import load_config_or_exit
 
 target_metadata = base.DeclarativeMappedObject.metadata
@@ -37,7 +37,7 @@ def run_migrations_offline():
 
     """
     load_config_or_exit()
-    url = config.get("sqlalchemy.dburi")
+    url = get_settings().database.url.get_secret_value()
     context.configure(url=url)
 
     with context.begin_transaction():

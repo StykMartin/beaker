@@ -9,14 +9,14 @@ import os
 from flask import send_from_directory
 
 import bkr.common
-from bkr.server import config
 from bkr.server.app import app
+from bkr.server.settings import get_settings
 
 
 @app.route("/<any(logs, rpms, repos, harness):directory>/<path:filename>", methods=["GET"])
 def get_static_file(directory, filename):
     return send_from_directory(
-        os.path.abspath(config.get("basepath.%s" % directory)),
+        os.path.abspath(getattr(get_settings().paths, directory)),
         filename,
         mimetype=mimetypes.guess_type(filename)[0] or "text/plain",
     )

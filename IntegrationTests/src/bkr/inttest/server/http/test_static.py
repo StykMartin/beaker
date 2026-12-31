@@ -9,8 +9,8 @@ from urllib.parse import urljoin
 import requests
 
 from bkr.inttest import DatabaseTestCase, get_server_base
-from bkr.server import config
 from bkr.server.assets import get_asset_urls
+from bkr.server.settings import get_settings
 
 
 class StaticFilesHTTPTest(DatabaseTestCase):
@@ -45,7 +45,7 @@ class StaticFilesHTTPTest(DatabaseTestCase):
         self.assertIn("Backgrid", response.text)
 
     def test_task_rpm(self):
-        path = os.path.join(config.get("basepath.rpms"), "test-static-1.0-1.noarch.rpm")
+        path = os.path.join(get_settings().paths.rpms, "test-static-1.0-1.noarch.rpm")
         with open(path, "wb") as f:
             f.write(b"rpm content")
         self.addCleanup(os.remove, path)

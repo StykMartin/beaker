@@ -1,0 +1,47 @@
+[database]
+url = "mysql://beaker:beaker@localhost/beaker_test?charset=utf8"
+
+[web]
+path_prefix = ""
+domain = "localhost:9090"
+motd_file = "motd.xml"
+
+[auth]
+token_secret_key = "testkey"
+
+[kerberos]
+principal = "HTTP/localhost@BEAKER.TEST"
+keytab = "./test-krb5/server.keytab"
+
+[ldap]
+uri = "ldap://localhost:3899/"
+base_dn = "dc=example,dc=invalid"
+autocreate_users = true
+timeout = 10
+
+[mail]
+enabled = true
+smtp_host = "127.0.0.1"
+smtp_port = 19999
+sender = "beaker-integration-tests@example.com"
+
+[scheduler]
+reliable_distro_tag = "RELEASED"
+max_running_commands = 10
+
+[install_options]
+kernel_options = "noverifyssl"
+
+[paths]
+rpms = "./test-rpms"
+repos = "./test-repos"
+logs = "./test-server-joblogs"
+harness = "./test-harnessdir"
+
+[assets]
+source_dir = "../Server/assets"
+cache_dir = "../Server/assets-cache"
+auto_build = true
+
+[openstack]
+dashboard_url = "http://openstack.example.invalid/dashboard/"

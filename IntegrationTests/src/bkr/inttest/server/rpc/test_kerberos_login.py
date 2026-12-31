@@ -17,8 +17,8 @@ from bkr.common.hub import HubProxy
 from bkr.inttest import data_setup, get_server_base, kdc
 from bkr.inttest.server.requests_utils import post_json
 from bkr.inttest.server.rpc import XmlRpcTestCase
-from bkr.server import config
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 
 FLAGS = gssapi.RequirementFlag.out_of_sequence_detection | gssapi.RequirementFlag.replay_detection
 OLD_CLIENT_FLAGS = (
@@ -43,7 +43,7 @@ class KerberosLoginTest(XmlRpcTestCase):
             store={"client_keytab": self.keytab, "ccache": os.path.join(directory, "ccache")},
             usage="initiate",
         )
-        service = service or config.get("identity.krb_auth_principal")
+        service = service or get_settings().kerberos.principal
         return gssapi.raw.init_sec_context(gssapi.Name(service), credentials, flags=flags).token
 
     def encode(self, token):

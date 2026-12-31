@@ -16,9 +16,10 @@ import os
 import sys
 
 from bkr.common import __version__
-from bkr.server import config, identity
+from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -27,11 +28,12 @@ from bkr.log import log_to_stream
 from bkr.server.util import load_config
 
 load_config()
+app.path_prefix = get_settings().web.path_prefix.rstrip("/")
 log_to_stream(sys.stderr, level=logging.DEBUG)
 
 # Keep the code before the imports, otherwise we'll end up with function names
 # not marked as executed (see: Coverage.py FAQ)
-if config.get("coverage", False):
+if get_settings().coverage:
     import atexit
 
     import coverage
@@ -125,11 +127,11 @@ import bkr.server.tasks
 import bkr.server.template_context
 import bkr.server.user
 
-# If rlimit_as is defined in the config file then set the limit here.
-if config.get("rlimit_as"):
+address_space_limit = get_settings().web.address_space_limit
+if address_space_limit:
     import resource
 
-    resource.setrlimit(resource.RLIMIT_AS, (config.get("rlimit_as"), config.get("rlimit_as")))
+    resource.setrlimit(resource.RLIMIT_AS, (address_space_limit, address_space_limit))
 
 
 # NOTE: order of before_request/after_request functions is important!

@@ -46,16 +46,16 @@ from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy.sql import and_, case, func, not_, or_, select, true, update
 
 from bkr.common.helpers import ensure_binary, ensure_text, utcnow
-from bkr.server import config, identity, mail, metrics
+from bkr.server import identity, mail, metrics
 from bkr.server.bexceptions import (
     BX,
     InsufficientSystemPermissions,
     StaleCommandStatusException,
     StaleSystemUserException,
 )
-from bkr.server.config import get
 from bkr.server.database import query_with_lockmode, session
 from bkr.server.installopts import InstallOptions
+from bkr.server.settings import get_settings
 from bkr.server.util import convert_db_lookup_error, is_valid_fqdn, url
 
 from .activity import Activity, ActivityMixin
@@ -1786,7 +1786,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
 
     def distro_tree_for_inventory(self):
         supported_distro_trees = None
-        inventory_osmajors = config.get("beaker.inventory_osmajors")
+        inventory_osmajors = get_settings().scheduler.inventory_osmajors
         for osmajor in inventory_osmajors:
             supported_distro_trees = self.distro_trees(osmajor_name=ensure_text(osmajor))
             if supported_distro_trees.count():
@@ -1990,7 +1990,7 @@ class System(DeclarativeMappedObject, ActivityMixin):
             return  # nothing to do
         if self.type != SystemType.machine:
             return  # prototypes get more leeway, and virtual machines can't really "break"...
-        reliable_distro_tag = get("beaker.reliable_distro_tag", None)
+        reliable_distro_tag = get_settings().scheduler.reliable_distro_tag
         if not reliable_distro_tag:
             return
         # Since its last status change, has this system had an

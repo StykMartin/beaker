@@ -10,7 +10,7 @@
 
 if [ $(pwd) != $(readlink -f $(dirname "$0") ) ] ; then
     # Unfortunately there is at least one place in tests where we are sensitive 
-    # to cwd (beaker.motd in server-test.cfg) :-(
+    # to cwd (beaker.motd in server-test.toml) :-(
     echo "Run this script from the IntegrationTests directory" >&2
     exit 1
 fi
@@ -19,7 +19,7 @@ set -x
 
 # We need to set BEAKER_CONFIG_FILE here, so that our unit tests in bkr.server don't try and
 # load their own config (subsequent calls to update_config() don't seem to work...)
-env BEAKER_CONFIG_FILE='server-test.cfg' \
+env BEAKER_CONFIG_FILE='server-test.toml' \
     DISCARD_SUBPROCESS_OUTPUT=${DISCARD_SUBPROCESS_OUTPUT:-0} \
     PYTHONPATH=../Common:../Server:../LabController/src:../Client/src:../IntegrationTests/src${PYTHONPATH:+:$PYTHONPATH} \
     python3 -m pytest --pyargs ${*:--v bkr.inttest}

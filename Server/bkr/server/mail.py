@@ -15,7 +15,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from jinja2 import Environment, PackageLoader
 
 from bkr.common.helpers import utcnow
-from bkr.server import config
+from bkr.server.settings import get_settings
 from bkr.server.util import absolute_url
 
 # configure Jinja2 to load email templates
@@ -25,7 +25,8 @@ log = logging.getLogger(__name__)
 
 
 def send_mail(sender, to, subject, body, bulk=True, cc=None, headers=None):
-    if not config.get("mail.on"):
+    settings = get_settings().mail
+    if not settings.enabled:
         log.warning("Mail is not enabled, not sending mail")
         return
     cc = cc or []
@@ -43,13 +44,12 @@ def send_mail(sender, to, subject, body, bulk=True, cc=None, headers=None):
         all_headers.append(("Precedence", "bulk"))
     all_headers.extend(headers or [])
 
-    message = MIMEText(body, "plain", config.get("mail.message.encoding", "utf-8"))
+    message = MIMEText(body, "plain", "utf-8")
     for name, value in all_headers:
         message[name] = str(value)
 
-    host, _, port = config.get("mail.smtp.server", "localhost").partition(":")
     try:
-        smtp = smtplib.SMTP(host, int(port) if port else 0)
+        smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port)
         try:
             smtp.sendmail(sender, [to] + cc, message.as_string())
         finally:
@@ -119,10 +119,7 @@ def job_notify(job, sender=None):
     """Send a completion notification to job owner, and to job CC list if any."""
     if job.owner.notify_job_completion:
         if not sender:
-            sender = config.get("beaker_email")
-        if not sender:
-            log.warning("beaker_email not defined in app.cfg; unable to send mail")
-            return
+            sender = get_settings().mail.sender
         send_mail(
             sender=sender,
             to=job.owner.email_address,
@@ -183,10 +180,7 @@ def system_problem_report(system, description, recipe=None, reporter=None):
     if reporter is not None:
         sender = _sender_details(reporter)
     else:
-        sender = config.get("beaker_email")
-    if not sender:
-        log.warning("beaker_email not defined in app.cfg; unable to send mail")
-        return
+        sender = get_settings().mail.sender
     body = [
         "A Beaker user has reported a problem with system \n%s <%s>."
         % (system.fqdn, absolute_url("/view/%s" % system.fqdn)),
@@ -226,10 +220,7 @@ def system_problem_report(system, description, recipe=None, reporter=None):
 
 def broken_system_notify(system, reason, recipe=None):
     if system.owner.notify_broken_system:
-        sender = config.get("beaker_email")
-        if not sender:
-            log.warning("beaker_email not defined in app.cfg; unable to send mail")
-            return
+        sender = get_settings().mail.sender
         body = [
             "Beaker has automatically marked system \n%s <%s> \nas broken, due to:"
             % (system.fqdn, absolute_url("/view/%s" % system.fqdn)),
@@ -281,10 +272,7 @@ def system_loan_notify(system, loanee, agent):
     if system.owner == agent:
         # No need to inform them about their own actions
         return
-    sender = config.get("beaker_email")
-    if not sender:
-        log.warning("beaker_email not defined in app.cfg; unable to send mail")
-        return
+    sender = get_settings().mail.sender
     # loanee None means that the loan has been returned
     if loanee is None:
         subject = "System %s loan returned" % system.fqdn
@@ -305,10 +293,7 @@ def system_loan_notify(system, loanee, agent):
 def group_membership_notify(user, group, agent, action):
     """Send a group membership change notification to the user"""
     if user.notify_group_membership:
-        sender = config.get("beaker_email")
-        if not sender:
-            log.warning("beaker_email not defined in app.cfg; unable to send mail")
-            return
+        sender = get_settings().mail.sender
 
         email_data = {
             "Added": {
@@ -349,10 +334,7 @@ def reservesys_notify(recipe):
     job = recipe.recipeset.job
     if job.owner.notify_reservesys:
         owner = job.owner.email_address
-        sender = config.get("beaker_email")
-        if not sender:
-            log.warning("beaker_email not defined in app.cfg; unable to send mail")
-            return
+        sender = get_settings().mail.sender
         subject = "[Beaker System Reserved] %s" % recipe.resource.fqdn
         template = template_env.get_template("reservesys.txt")
         body = template.render(recipe=recipe, job=job, absolute_url=absolute_url)
@@ -370,10 +352,7 @@ def send_usage_reminder(user, data=None, testing=False):
     if data is None:
         data = {}
 
-    sender = config.get("beaker_email")
-    if not sender:
-        log.warning("beaker_email not defined in app.cfg; unable to send mail")
-        return
+    sender = get_settings().mail.sender
     template = template_env.get_template("beaker-usage.txt")
     recipient = user.email_address
     subject = "[Beaker] Usage report for %s (%s)" % (

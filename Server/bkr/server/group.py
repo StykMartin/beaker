@@ -10,7 +10,7 @@ from flask import redirect as flask_redirect
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm.exc import NoResultFound
 
-from bkr.server import config, identity, mail
+from bkr.server import identity, mail
 from bkr.server.app import app
 from bkr.server.database import session
 from bkr.server.flask_util import (
@@ -35,6 +35,7 @@ from bkr.server.model import (
     User,
     UserGroup,
 )
+from bkr.server.settings import get_settings
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -146,7 +147,7 @@ def create_group():
     if data.pop("ldap", False):
         data["membership_type"] = "ldap"
     if data.get("membership_type") == "ldap":
-        if not config.get("identity.ldap.enabled", False):
+        if get_settings().ldap is None:
             raise BadRequest400("LDAP is not enabled")
         if not identity.current.user.is_admin():
             raise BadRequest400("Only admins can create LDAP groups")

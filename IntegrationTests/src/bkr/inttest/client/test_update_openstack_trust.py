@@ -8,13 +8,13 @@ from unittest import SkipTest
 
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
-from bkr.server import config
 from bkr.server.database import session
+from bkr.server.settings import get_settings
 
 
 class UpdateOpenStackTrustTest(ClientTestCase):
     def setUp(self):
-        if not config.get("openstack.identity_api_url"):
+        if not get_settings().openstack.identity_api_url:
             raise SkipTest("OpenStack Integration is not enabled")
         with session.begin():
             self.password = "asdf"

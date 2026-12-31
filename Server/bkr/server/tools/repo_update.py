@@ -20,8 +20,8 @@ from rpmrepo_metadata import RepositoryReader
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
 from bkr.log import log_to_stream
-from bkr.server.config import get
 from bkr.server.model import OSMajor
+from bkr.server.settings import get_settings
 from bkr.server.util import create_repo, load_config_or_exit
 
 __description__ = "Script to update harness repos"
@@ -164,7 +164,7 @@ def main():
     if opts.basepath:
         basepath = opts.basepath
     else:
-        basepath = get("basepath.harness")
+        basepath = get_settings().paths.harness
     sys.exit(update_repos(baseurl=baseurl, basepath=basepath))
 
 

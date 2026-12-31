@@ -12,7 +12,7 @@ from unittest import mock
 from bkr.server import identity
 from bkr.server.app import app
 from bkr.server.model import User, session
-from bkr.server.tests import data_setup
+from bkr.server.tests import data_setup, override_settings
 
 
 def acquire_cookie(user, proxied_by_user=None):
@@ -27,12 +27,8 @@ class FallbackTokenKeyTest(unittest.TestCase):
         directory = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, directory)
         self.key_path = os.path.join(directory, "fallback-token-key")
-        for patcher in [
-            mock.patch.object(identity, "_fallback_key_path", self.key_path),
-            mock.patch.object(identity.config, "get", return_value=None),
-        ]:
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        self.enterContext(mock.patch.object(identity, "_fallback_key_path", self.key_path))
+        self.enterContext(override_settings(AUTH__TOKEN_SECRET_KEY=""))
 
     def test_key_is_generated_and_reused(self):
         token = identity._get_serializer().dumps({"user_name": "mwatney"})
@@ -42,8 +38,8 @@ class FallbackTokenKeyTest(unittest.TestCase):
 
 class LoginCookieTest(unittest.TestCase):
     def get_cookie(self, user=None, **settings):
-        values = {"visit.%s" % name: value for name, value in settings.items()}
-        with mock.patch.dict(app.config, values), app.test_request_context():
+        variables = {"AUTH__%s" % name.upper(): value for name, value in settings.items()}
+        with override_settings(**variables), app.test_request_context():
             if user:
                 identity.set_authentication(user)
             response = identity.update_response(app.response_class())

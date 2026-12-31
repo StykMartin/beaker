@@ -13,15 +13,15 @@ import ldap
 
 from bkr.common import __version__
 from bkr.log import log_to_stream
-from bkr.server import config
 from bkr.server.model import Group, GroupMembershipType, session
+from bkr.server.settings import get_settings
 from bkr.server.util import load_config_or_exit
 
 
 def refresh_ldap():
     with session.begin():
         # reuse a single LDAP connection for efficiency
-        ldapcon = ldap.initialize(config.get("identity.soldapprovider.uri"))
+        ldapcon = ldap.initialize(get_settings().ldap.uri)
         for group in Group.query.filter(Group.membership_type == GroupMembershipType.ldap):
             group.refresh_ldap_members(ldapcon)
 
@@ -39,7 +39,7 @@ def main():
 
     # This command is run by cron, so exit silently and quickly if LDAP is not
     # actually enabled.
-    if not config.get("identity.ldap.enabled", False):
+    if get_settings().ldap is None:
         return 0
 
     refresh_ldap()

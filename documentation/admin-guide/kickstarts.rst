@@ -217,8 +217,8 @@ loaded from disk rather than submitted by users):
 
 .. py:data:: config
 
-   The Beaker configuration. Call ``config.get(name, default=None)`` to look up 
-   values in Beaker's application-wide configuration.
+   The Beaker server settings, for example ``config.web.domain``. See
+   :doc:`config-files` for all sections and names.
 
 .. py:data:: recipe
    :noindex:

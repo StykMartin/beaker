@@ -13,12 +13,9 @@ from bkr.server.app import app
 from bkr.server.flask_util import Unauthorised401, auth_required, read_json_request
 from bkr.server.kerberos_auth import KerberosLoginError, get_kerberos_user_name
 from bkr.server.model import User
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
-
-OAUTH2_TOKEN_INFO_URL = app.config.get("identity.oauth2_token_info_url")
-OAUTH2_CLIENT_ID = app.config.get("identity.oauth2_client_id")
-OAUTH2_CLIENT_SECRET = app.config.get("identity.oauth2_client_secret")
 
 
 @app.route("/auth/login_password", methods=["POST"])
@@ -121,12 +118,15 @@ def login_oauth2():
     access_token = payload.get("access_token")
     proxy_user = payload.get("proxy_user")
 
+    settings = get_settings().oauth2
+    if settings is None:
+        raise Unauthorised401("OAuth2 login is not configured on this server")
     token_info_resp = requests.post(
-        OAUTH2_TOKEN_INFO_URL,
-        timeout=app.config.get("identity.soldapprovider.timeout"),
+        settings.token_info_url,
+        timeout=settings.timeout,
         data={
-            "client_id": OAUTH2_CLIENT_ID,
-            "client_secret": OAUTH2_CLIENT_SECRET,
+            "client_id": settings.client_id,
+            "client_secret": settings.client_secret.get_secret_value(),
             "token": access_token,
         },
     )

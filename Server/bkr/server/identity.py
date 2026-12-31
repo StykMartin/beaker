@@ -12,7 +12,7 @@ import itsdangerous
 from decorator import decorator
 
 from bkr.common.helpers import AtomicFileReplacement, ensure_text
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -21,8 +21,10 @@ _fallback_key_path = "/var/lib/beaker/fallback-token-key"
 
 
 def _get_serializer():
-    key = config.get("visit.token_secret_key")
-    if not key:
+    secret_key = get_settings().auth.token_secret_key
+    if secret_key:
+        key = secret_key.get_secret_value()
+    else:
         # If the admin hasn't configured a secret key we generate one and keep
         # it in /var/lib/beaker. Doing these filesystem operations all the time
         # is less efficient, so admins should set a key in the config; this is
@@ -46,8 +48,7 @@ def _generate_token():
 
 
 def _check_token(token):
-    # visit.timeout (from TG) is in minutes, max_age is in seconds
-    max_age = int(config.get("visit.timeout")) * 60
+    max_age = get_settings().auth.token_timeout_minutes * 60
     try:
         return _get_serializer().loads(token, max_age=max_age)
     except itsdangerous.SignatureExpired:
@@ -102,7 +103,7 @@ def check_authentication():
         # strip realm if present
         user_name, _, realm = flask.request.environ["REMOTE_USER"].partition("@")
         user = User.by_user_name(ensure_text(user_name, "utf8"))
-        if user is None and config.get("identity.autocreate", True):
+        if user is None and get_settings().auth.autocreate_users:
             # handle automatic user creation if possible
             user = _try_autocreate(user_name)
         if user is None:
@@ -169,16 +170,16 @@ def clear_authentication():
 
 
 def update_response(response):
-    # visit.timeout (from TG) is in minutes, max_age is in seconds
-    max_age = int(config.get("visit.timeout")) * 60
+    settings = get_settings().auth
+    max_age = settings.token_timeout_minutes * 60
     authenticated = hasattr(flask.g, "_beaker_validated_user")
     response.set_cookie(
         _token_cookie_name,
         _generate_token() if authenticated else "deleted",
         max_age=max_age,
-        httponly=config.get("visit.cookie_httponly"),
-        samesite=config.get("visit.cookie_samesite"),
-        secure=config.get("visit.cookie_secure"),
+        httponly=settings.cookie_httponly,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
     )
     return response
 

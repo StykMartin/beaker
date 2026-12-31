@@ -19,9 +19,9 @@ from sqlalchemy.sql import and_
 from bkr.common import __version__
 from bkr.common.helpers import utcnow
 from bkr.log import log_to_stream
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import Job
+from bkr.server.settings import get_settings
 from bkr.server.util import load_config_or_exit
 
 try:
@@ -115,8 +115,7 @@ def log_delete(print_logs=False, dry=False, limit=None):
     failed = False
     if not dry:
         requests_session = requests.Session()
-        log_delete_user = config.get("beaker.log_delete_user")
-        log_delete_password = config.get("beaker.log_delete_password")
+        log_archive = get_settings().log_archive
 
         available_auths = []
         available_auth_names = []
@@ -127,9 +126,11 @@ def log_delete(print_logs=False, dry=False, limit=None):
             )
             available_auth_names.append("Kerberos")
 
-        if log_delete_user and log_delete_password:
+        if log_archive:
             available_auths.append(
-                requests.auth.HTTPDigestAuth(log_delete_user, log_delete_password)
+                requests.auth.HTTPDigestAuth(
+                    log_archive.delete_user, log_archive.delete_password.get_secret_value()
+                )
             )
             available_auth_names.append("HTTPDigestAuth")
         requests_session.auth = MultipleAuth(available_auths)

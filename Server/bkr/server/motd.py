@@ -9,7 +9,7 @@ import logging
 from lxml import etree
 
 from bkr.common.helpers import ensure_str
-from bkr.server import config
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ def get_motd():
     global _motd, _motd_loaded
     if not _motd_loaded:
         try:
-            _motd = _load_motd(config.get("beaker.motd", "/etc/beaker/motd.xml"))
+            _motd = _load_motd(get_settings().web.motd_file)
         except Exception:
             log.exception("Unable to read motd")
         _motd_loaded = True

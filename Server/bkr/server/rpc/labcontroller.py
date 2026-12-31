@@ -13,7 +13,7 @@ from sqlalchemy.orm.exc import NoResultFound
 
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import utcnow
-from bkr.server import config, identity
+from bkr.server import identity
 from bkr.server.database import get_engine, session
 from bkr.server.model import (
     Arch,
@@ -32,6 +32,7 @@ from bkr.server.model import (
 )
 from bkr.server.rpc import expose, register
 from bkr.server.rpc.distrotrees import DistroTrees
+from bkr.server.settings import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -144,7 +145,7 @@ class LabControllers:
     @identity.require(identity.in_group("lab_controller"))
     def get_queued_command_details(self):
         lab_controller = identity.current.user.lab_controller
-        max_running_commands = config.get("beaker.max_running_commands")
+        max_running_commands = get_settings().scheduler.max_running_commands
         if max_running_commands:
             running_commands = (
                 Command.query.join(Command.system)

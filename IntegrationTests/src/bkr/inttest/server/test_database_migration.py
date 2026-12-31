@@ -16,8 +16,7 @@ from sqlalchemy.sql import func
 from bkr.common import __version__
 from bkr.common.helpers import ensure_str
 from bkr.inttest import DatabaseTestCase
-from bkr.server import config
-from bkr.server.database import metadata
+from bkr.server.database import get_engine, metadata
 from bkr.server.model import (
     Activity,
     Command,
@@ -68,10 +67,8 @@ class MigrationTest(DatabaseTestCase):
         # 'beaker_migration_test') separate from the main one used in tests
         # (usually 'beaker_test'). This is to avoid interfering with the schema
         # that is already created and populated at the start of the test run.
-        if not config.get("beaker.migration_test_dburi"):
-            raise unittest.SkipTest("beaker.migration_test_dburi is not set")
         self.migration_engine = sqlalchemy.create_engine(
-            config.get("beaker.migration_test_dburi"), future=True
+            get_engine().url.set(database="beaker_migration_test"), future=True
         )
         self.migration_metadata = sqlalchemy.MetaData()
         self.migration_session = Session(

@@ -1,0 +1,24 @@
+[database]
+url = "mysql://beaker:beaker@localhost/beaker?charset=utf8"
+
+[web]
+path_prefix = ""
+domain = "localhost:8080"
+
+[auth]
+token_secret_key = "not really a secret"
+
+[scheduler]
+reliable_distro_tag = "RELEASED"
+
+[paths]
+rpms = "./test-rpms"
+repos = "./test-repos"
+logs = "./test-server-joblogs"
+harness = "./test-harnessdir"
+
+[assets]
+source_dir = "./assets"
+cache_dir = "./assets-cache"
+debug = true
+auto_build = true

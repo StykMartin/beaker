@@ -7,9 +7,9 @@ from unittest import SkipTest
 
 from bkr.inttest import data_setup
 from bkr.inttest.client import ClientError, ClientTestCase, create_client_config, run_client
-from bkr.server import config
 from bkr.server.database import session
 from bkr.server.model import Group, GroupMembershipType, User
+from bkr.server.settings import get_settings
 
 
 class GroupCreateTest(ClientTestCase):
@@ -72,7 +72,7 @@ class GroupCreateTest(ClientTestCase):
             )
 
     def test_ldap_group(self):
-        if not config.get("identity.ldap.enabled", False):
+        if get_settings().ldap is None:
             raise SkipTest("Server is not configured for LDAP")
 
         group_name = "wyfp"
@@ -102,7 +102,7 @@ class GroupCreateTest(ClientTestCase):
 
     # https://bugzilla.redhat.com/show_bug.cgi?id=1043772
     def test_server_with_ldap_disabled_throws_appropriate_error(self):
-        if config.get("identity.ldap.enabled", False):
+        if get_settings().ldap:
             raise SkipTest("Server is configured for LDAP")
         try:
             group_name = data_setup.unique_name("group%s")

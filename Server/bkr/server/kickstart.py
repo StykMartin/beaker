@@ -20,6 +20,7 @@ from sqlalchemy.orm.exc import NoResultFound
 from bkr.server.app import app
 from bkr.server.model import RenderedKickstart, session
 from bkr.server.model.distrolibrary import split_osmajor_name_version
+from bkr.server.settings import get_settings
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -308,7 +309,7 @@ def generate_kickstart(
             "lab_controller": lab_controller,
             "user": user,
             "recipe": recipe,
-            "config": app.config,
+            "config": get_settings(),
         }
     )
     if distro_tree:

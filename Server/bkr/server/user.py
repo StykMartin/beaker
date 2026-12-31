@@ -11,7 +11,7 @@ from sqlalchemy import not_
 
 from bkr.common.bexceptions import BX
 from bkr.common.helpers import utcnow
-from bkr.server import config, dynamic_virt, identity
+from bkr.server import dynamic_virt, identity
 from bkr.server.app import app
 from bkr.server.bexceptions import NoChangeException
 from bkr.server.database import session
@@ -40,6 +40,7 @@ from bkr.server.model import (
     SystemStatus,
     User,
 )
+from bkr.server.settings import get_settings
 from bkr.server.util import absolute_url
 
 log = logging.getLogger(__name__)
@@ -544,7 +545,7 @@ def create_keystone_trust(username):
 
 
 def _create_keystone_trust(user):
-    if not config.get("openstack.identity_api_url"):
+    if not get_settings().openstack.identity_api_url:
         raise BadRequest400("OpenStack Integration is not enabled")
     if not user.can_edit_keystone_trust(identity.current.user):
         raise Forbidden403("Cannot edit Keystone trust of user %s" % user.user_name)
