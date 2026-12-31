@@ -11,8 +11,27 @@ license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic",
+    "beaker-common",
+    "configobj",
+    "decorator",
     "Flask",
-    "SQLAlchemy >= 0.6",
+    "FormEncode",
+    "gssapi",
+    "isodate",
+    "itsdangerous",
+    "Jinja2",
+    "lockfile",
+    "lxml",
+    "mysqlclient",
+    "netaddr",
+    "passlib",
+    "python-daemon",
+    "python-ldap",
+    "rdflib",
+    "requests",
+    "SQLAlchemy >= 2.0, < 2.1",
+    "Werkzeug",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

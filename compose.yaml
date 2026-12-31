@@ -1,0 +1,59 @@
+x-server: &server
+  image: beaker-server:dev
+  build:
+    context: .
+    dockerfile: Containerfile
+  volumes:
+    - ./containers/server.cfg:/etc/beaker/server.cfg:ro,z
+    - state:/var/lib/beaker
+    - files:/var/www/beaker
+
+services:
+  db:
+    image: docker.io/library/mariadb:10.11
+    command: ["--character-set-server=utf8mb3", "--collation-server=utf8mb3_general_ci"]
+    environment:
+      MARIADB_DATABASE: beaker
+      MARIADB_USER: beaker
+      MARIADB_PASSWORD: beaker
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 60
+    restart: unless-stopped
+
+  init:
+    <<: *server
+    command: ["beaker-init", "--user", "admin", "--password", "admin", "--email", "admin@example.com"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  server:
+    <<: *server
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/bkr/distros"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  beakerd:
+    <<: *server
+    command: ["beakerd", "--foreground"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  db:
+  state:
+  files:

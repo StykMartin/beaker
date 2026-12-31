@@ -1,0 +1,9 @@
+**/.git
+**/__pycache__
+**/build
+.github
+Client
+documentation
+IntegrationTests
+LabController
+Misc
