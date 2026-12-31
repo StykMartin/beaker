@@ -67,6 +67,16 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  refresh-ldap:
+    <<: *server
+    command: ["sh", "-c", "while sleep 21600; do beaker-refresh-ldap; done"]
+    init: true
+    profiles: ["ldap"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   web:
     image: beaker-web:dev
     build:
@@ -98,6 +108,16 @@ services:
   lab-watchdog:
     <<: *lab
     command: ["beaker-watchdog", "--foreground"]
+
+  lab-expire-distros:
+    <<: *lab
+    command: ["sh", "-c", "while sleep 3600; do beaker-expire-distros --arch=all --lab-controller=http://lab-proxy:8000; done"]
+    init: true
+
+  lab-transfer:
+    <<: *lab
+    command: ["beaker-transfer", "--foreground"]
+    profiles: ["transfer"]
 
   lab-httpd:
     <<: *lab
