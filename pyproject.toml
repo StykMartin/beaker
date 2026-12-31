@@ -1,12 +1,14 @@
 [dependency-groups]
 assets = ["lesscpy", "rcssmin"]
 container = ["gunicorn"]
+docs = ["sphinx", "sphinxcontrib-httpdomain == 2.0.0"]
+test = ["aiosmtpd", "gunicorn", "pytest", "selenium == 4.29.0"]
 
 [tool.uv]
 exclude-newer = "7 days"
 
 [tool.uv.workspace]
-members = ["Common", "LabController", "Server"]
+members = ["Client", "Common", "LabController", "Server"]
 
 [tool.uv.sources]
 beaker-common = { workspace = true }

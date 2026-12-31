@@ -36,20 +36,21 @@ jobs:
   validate-docs:
     runs-on: ubuntu-latest
     container:
-      image: quay.io/centos/centos:stream10
+      image: ghcr.io/beaker-project/beaker/test-py3:latest
     env:
       BKR_SERVER: 1
     steps:
-    - name: Install utils
-      run: |
-        dnf install -y git make 'dnf-command(builddep)' 'dnf-command(config-manager)'
-        dnf config-manager --set-enabled crb
-        dnf install -y epel-release
     - uses: actions/checkout@v7
-    - name: Install Beaker dependency from specfile
+    - uses: astral-sh/setup-uv@v10.4.2
+    - name: Install the locked Python packages
       run: |
-        dnf builddep -y *.spec
-    - run: python3 -m pip install sphinxcontrib-httpdomain==2.0.0
+        dnf install -y gcc krb5-devel make mariadb-connector-c-devel openldap-devel python3-devel
+        uv venv --system-site-packages --python /usr/bin/python3 /opt/beaker
+        uv sync --locked --all-packages --no-install-workspace --group docs --group assets
+        echo /opt/beaker/bin >> "$GITHUB_PATH"
+      env:
+        UV_PROJECT_ENVIRONMENT: /opt/beaker
+        UV_PYTHON_DOWNLOADS: never
     - name: Build documentation
       run: |
         make -C documentation html SPHINXOPTS="-W"
@@ -86,6 +87,16 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3 /opt/beaker
+          uv sync --locked --all-packages --no-install-workspace --group test --group assets
+          echo /opt/beaker/bin >> "$GITHUB_PATH"
+        env:
+          UV_PROJECT_ENVIRONMENT: /opt/beaker
+          UV_PYTHON_DOWNLOADS: never
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do
@@ -161,12 +172,28 @@ jobs:
       - name: Run Client unit tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: make -C Client check
-      - name: Run LabController unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: make -C LabController check
-      - name: Run Server unit tests
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && matrix.os-target.name == 'quay.io/centos/centos:stream10' }}
-        run: make -C Server check
+
+  uv-unit-tests:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/beaker-project/beaker/test-py3:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ["Common", "Client", "LabController", "Server"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3 /opt/beaker
+          uv sync --locked --all-packages --no-install-workspace --group test --group assets
+          echo /opt/beaker/bin >> "$GITHUB_PATH"
+        env:
+          UV_PROJECT_ENVIRONMENT: /opt/beaker
+          UV_PYTHON_DOWNLOADS: never
+      - run: make -C ${{ matrix.component }} check
 
   selenium-integration-tests:
     runs-on: ubuntu-latest
@@ -195,6 +222,16 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install the locked Python packages
+        run: |
+          dnf install -y gcc krb5-devel mariadb-connector-c-devel openldap-devel python3-devel
+          uv venv --system-site-packages --python /usr/bin/python3 /opt/beaker
+          uv sync --locked --all-packages --no-install-workspace --group test --group assets
+          echo /opt/beaker/bin >> "$GITHUB_PATH"
+        env:
+          UV_PROJECT_ENVIRONMENT: /opt/beaker
+          UV_PYTHON_DOWNLOADS: never
       - name: Wait for database
         run: |
           for i in $(seq 1 60); do

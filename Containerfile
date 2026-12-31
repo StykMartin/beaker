@@ -12,6 +12,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
     && uv venv --system-site-packages --python /usr/bin/python3 /opt/beaker
 WORKDIR /src
 COPY pyproject.toml uv.lock ./
+COPY Client/pyproject.toml Client/
 COPY Common/pyproject.toml Common/
 COPY LabController/pyproject.toml LabController/
 COPY Server/pyproject.toml Server/
