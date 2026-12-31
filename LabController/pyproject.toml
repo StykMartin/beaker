@@ -10,7 +10,14 @@ license = {text = "GPL-2.0-or-later"}
 authors = [{name = "Red Hat, Inc.", email = "beaker-devel@lists.fedorahosted.org"}]
 requires-python = ">=3.12"
 dependencies = [
+    "beaker-common",
     "Flask",
+    "gevent",
+    "gssapi",
+    "Jinja2",
+    "lxml",
+    "python-daemon",
+    "Werkzeug",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

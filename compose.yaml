@@ -3,10 +3,26 @@ x-server: &server
   build:
     context: .
     dockerfile: Containerfile
+    target: server
   volumes:
     - ./containers/server.cfg:/etc/beaker/server.cfg:ro,z
     - state:/var/lib/beaker
     - files:/var/www/beaker
+
+x-lab: &lab
+  image: beaker-lab-controller:dev
+  build:
+    context: .
+    dockerfile: Containerfile
+    target: lab-controller
+  profiles: ["lab"]
+  hostname: lab.example.com
+  volumes:
+    - ./containers/labcontroller.conf:/etc/beaker/labcontroller.conf:ro,z
+    - lab-files:/var/www/beaker
+    - tftpboot:/var/lib/tftpboot
+    - consoles:/var/consoles
+  restart: unless-stopped
 
 services:
   db:
@@ -53,7 +69,37 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  lab-proxy:
+    <<: *lab
+    networks:
+      default:
+        aliases: ["lab.example.com"]
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  lab-provision:
+    <<: *lab
+    command: ["beaker-provision", "--foreground"]
+    user: root
+
+  lab-watchdog:
+    <<: *lab
+    command: ["beaker-watchdog", "--foreground"]
+
+  lab-httpd:
+    <<: *lab
+    command: ["httpd", "-D", "FOREGROUND"]
+    user: root
+
+  lab-tftp:
+    <<: *lab
+    command: ["in.tftpd", "--foreground", "--listen", "--secure", "/var/lib/tftpboot"]
+    user: root
+
 volumes:
+  consoles:
   db:
+  lab-files:
+  tftpboot:
   state:
   files:

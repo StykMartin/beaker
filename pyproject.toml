@@ -3,7 +3,7 @@ assets = ["lesscpy", "rcssmin"]
 container = ["gunicorn"]
 
 [tool.uv.workspace]
-members = ["Common", "Server"]
+members = ["Common", "LabController", "Server"]
 
 [tool.uv.sources]
 beaker-common = { workspace = true }
