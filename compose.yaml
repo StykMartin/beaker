@@ -50,8 +50,6 @@ services:
 
   server:
     <<: *server
-    ports:
-      - "127.0.0.1:8090:8080"
     depends_on:
       init:
         condition: service_completed_successfully
@@ -67,6 +65,21 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: beaker-web:dev
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: web
+    ports:
+      - "127.0.0.1:8090:8080"
+    volumes:
+      - files:/var/www/beaker:ro
+    depends_on:
+      server:
+        condition: service_healthy
     restart: unless-stopped
 
   lab-proxy:

@@ -21,8 +21,7 @@ RUN uv sync --locked --package beaker-server --no-install-workspace
 RUN uv sync --locked --inexact --only-group container
 COPY Common Common
 COPY Server Server
-RUN uv sync --locked --inexact --no-editable --package beaker-server \
-    && cp -r Server/bkr/server/static /opt/beaker/lib/python3.12/site-packages/bkr/server/
+RUN uv sync --locked --inexact --no-editable --package beaker-server
 
 FROM build-tools AS lab-build
 RUN uv sync --locked --package beaker-lab-controller --no-install-workspace
@@ -63,6 +62,17 @@ RUN useradd --uid 1001 --gid 0 --no-create-home beaker \
 EXPOSE 80 8000 69/udp
 USER beaker
 CMD ["beaker-proxy", "--foreground"]
+
+FROM quay.io/centos/centos:stream10 AS web
+RUN dnf install -y --setopt=install_weak_deps=False nginx \
+    && dnf clean all
+COPY containers/nginx.conf /etc/nginx/nginx.conf
+COPY Server/bkr/server/static /usr/share/bkr/server/static
+COPY --from=assets /usr/share/bkr/server/assets /usr/share/bkr/server/assets
+COPY --from=assets /var/cache/beaker/assets /var/cache/beaker/assets
+USER 1001
+EXPOSE 8080
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]
 
 FROM base AS server
 ENV PATH=/opt/beaker/bin:$PATH PYTHONUNBUFFERED=1
