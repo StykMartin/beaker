@@ -2,6 +2,9 @@
 assets = ["lesscpy", "rcssmin"]
 container = ["gunicorn"]
 
+[tool.uv]
+exclude-newer = "7 days"
+
 [tool.uv.workspace]
 members = ["Common", "LabController", "Server"]
 

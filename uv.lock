@@ -2,6 +2,10 @@ version = 1
 revision = 3
 requires-python = ">=3.12"
 
+[options]
+exclude-newer = "2026-12-24T08:21:03.342974Z"
+exclude-newer-span = "P7D"
+
 [manifest]
 members = [
     "beaker-common",
@@ -542,14 +546,14 @@ wheels = [
 
 [[package]]
 name = "lesscpy"
-version = "0.16.1"
+version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ply" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/3b/33665811137529d5275ef151b1b29fc2be9d3fe91c94471cacd2d05aaca9/lesscpy-0.16.1.tar.gz", hash = "sha256:2891bc2ed02c3a98daa3eefdd9f0999783278e84447965ea25a22970602521de", size = 157692, upload-time = "2026-12-28T15:49:27.792Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/55/45/57cfc81e2621a15183f3c3932a35f6ca9d6b1642eb54d20b9c3a69f23dd7/lesscpy-0.16.0.tar.gz", hash = "sha256:eec6539800029ca33ba1547476deee2ea62924b59904f335c3e43fd3c05de814", size = 43976, upload-time = "2026-12-17T11:20:36.912Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f4/b7/6d818574d1d43f1571b102eaf3b1637a5a4245ce2de561b0d5191733fe34/lesscpy-0.16.1-py3-none-any.whl", hash = "sha256:7a708754f43462656aa8961d1767f19b3931e0eb94eee162ea9318c599ccb401", size = 47876, upload-time = "2026-12-28T15:49:26.557Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/76/c6eca00df2b8a66d05627ce8fa5af2b5573ba34f0972faaf7b8b054424af/lesscpy-0.16.0-py3-none-any.whl", hash = "sha256:d0b0f28b59e16d5791be5eb72c403294b29a56a5a66956a1ec47a2357be66080", size = 47880, upload-time = "2026-12-17T11:20:35.804Z" },
 ]
 
 [[package]]
@@ -827,11 +831,11 @@ wheels = [
 
 [[package]]
 name = "passlib"
-version = "1.10.0"
+version = "1.9.6"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/12/33/5ddfe78df56f8fd5cfd47667e4106f581c101cf8c0fd3f0778a3aa45104c/passlib-1.10.0.tar.gz", hash = "sha256:d54418207fc47ff3f32e74cc06935709514bf059e4a03f1827d894f0c1e16af4", size = 775162, upload-time = "2026-12-30T06:25:34.062Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/38/fed8eb065647a00f8bc603f6e55425776760a199a01e86672005da72bf10/passlib-1.9.6.tar.gz", hash = "sha256:f9d440ac69d82781df69bc231b1f48b09f8578766c3baed45d2eb734ae320b46", size = 769955, upload-time = "2026-12-03T07:29:14.367Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/f1/8bdacec5664fe168ee5e8ade95f3d6407a9ac8db1f1525e786802b3027b4/passlib-1.10.0-py3-none-any.whl", hash = "sha256:5c6a8be8e8694327e24bb85bffc9718ab3d20cd167d9ba5320c5de51541de0e9", size = 310752, upload-time = "2026-12-30T06:25:32.537Z" },
+    { url = "https://files.pythonhosted.org/packages/58/ad/cf298368ab5746a49777b1e398010302fd9f360cd542ac74f4ed7e7fedcd/passlib-1.9.6-py3-none-any.whl", hash = "sha256:6eb8d453f04020d45c0e3c8004e9a9d3ee3a95a20a4f228cd0ad4ef8f4f04084", size = 307305, upload-time = "2026-12-03T07:29:13.142Z" },
 ]
 
 [[package]]
