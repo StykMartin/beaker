@@ -25,6 +25,7 @@ from lxml.builder import E
 from sqlalchemy import (
     Boolean,
     Column,
+    ColumnElement,
     DateTime,
     ForeignKey,
     Index,
@@ -310,14 +311,6 @@ class Watchdog(DeclarativeMappedObject):
         This appears to be a bug in sqlalchemy 0.6.8, but is no longer an issue
         in 0.8.3 (and perhaps versions in between, although currently untested).
         """
-        any_recipe_has_active_watchdog = (
-            select(Watchdog.id)
-            .join(Watchdog.recipe)
-            .where(Watchdog.kill_time > utcnow())
-            .where(Recipe.recipe_set_id == RecipeSet.id)
-            .correlate(RecipeSet)
-            .exists()
-        )
         watchdog_query = (
             cls.query.join(Watchdog.recipe)
             .join(Recipe.recipeset)
@@ -326,12 +319,12 @@ class Watchdog(DeclarativeMappedObject):
         if labcontroller is not None:
             watchdog_query = watchdog_query.filter(RecipeSet.lab_controller == labcontroller)
         if status == "active":
-            watchdog_query = watchdog_query.filter(any_recipe_has_active_watchdog)
+            watchdog_query = watchdog_query.filter(RecipeSet.has_active_watchdog())
         elif status == "expired":
             watchdog_query = (
                 watchdog_query.join(RecipeSet.job)
                 .filter(not_(Job.is_dirty))
-                .filter(not_(any_recipe_has_active_watchdog))
+                .filter(not_(RecipeSet.has_active_watchdog()))
             )
         else:
             return None
@@ -1427,6 +1420,18 @@ class RecipeSet(TaskBase, ActivityMixin):
     activity_type = RecipeSetActivity
 
     stop_types = ["abort", "cancel"]
+
+    @classmethod
+    def has_active_watchdog(cls) -> ColumnElement[bool]:
+        """Return the SQL condition that a recipe in the recipe set has an active watchdog."""
+        return (
+            select(Watchdog.id)
+            .join(Watchdog.recipe)
+            .where(Watchdog.kill_time > utcnow())
+            .where(Recipe.recipe_set_id == cls.id)
+            .correlate(cls)
+            .exists()
+        )
 
     def __init__(
         self,
