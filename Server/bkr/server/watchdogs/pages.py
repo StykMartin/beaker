@@ -10,8 +10,8 @@ from bkr.server.core.validation import pages
 from bkr.server.database import session
 from bkr.server.flask_util import html_page
 from bkr.server.util import url
-from bkr.server.watchdogs import queries
 from bkr.server.watchdogs.api import to_list_response
+from bkr.server.watchdogs.repository import WatchdogRepository
 from bkr.server.watchdogs.schemas import WatchdogListQuery
 
 
@@ -20,7 +20,7 @@ from bkr.server.watchdogs.schemas import WatchdogListQuery
 def watchdogs_page(query: WatchdogListQuery):
     """Return the page with the list of active watchdogs."""
     query = query.with_default_page_size(20)
-    page = queries.list_active_watchdogs(session, query)
+    page = WatchdogRepository(session).list(query)
     return render_template(
         "backgrid.html",
         title="Watchdogs",
